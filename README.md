@@ -37,7 +37,7 @@ Menus never scroll. Each one is laid out in a fixed box of at least 632 x 336 un
 
 ## Installing
 
-On Android, the first tap on the splash or main menu opens Chrome's own Install app popup, once per visit. Chrome does not allow it without a tap, and offers nothing if the game is already installed. On iOS use **Share**, then **Add to Home Screen**. Settings has an Install button with the steps.
+On Android, an install popup shows by itself when the game opens in a browser, unless it is already installed. Its button opens Chrome's own Install app box. Chrome needs that tap and can hold its offer back on a first visit; until it arrives the button shows the menu steps, and the popup returns once it does. On iOS use **Share**, then **Add to Home Screen**. Settings has an Install button for both.
 
 Pushing to `main` deploys to GitHub Pages. If you add a file the game needs, add it to the copy step in `.github/workflows/pages.yml` too.
 
