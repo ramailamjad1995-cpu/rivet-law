@@ -43,4 +43,4 @@ Pushing to `main` deploys to GitHub Pages. If you add a file the game needs, add
 
 ## How to run
 
-Open `index.html` in any modern browser. No build step or server is needed. An internet connection is used only to load the Google Fonts it uses. On an iPhone, turn it sideways; adding the page to the Home Screen hides the browser bars.
+Open `index.html` in any modern browser. No build step or server is needed. An internet connection is used only to load the Google Fonts it uses. The game is always landscape: on a phone held upright, or with rotation locked, it draws itself sideways. Adding the page to the Home Screen hides the browser bars.

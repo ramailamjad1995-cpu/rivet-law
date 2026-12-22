@@ -21,6 +21,8 @@
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;background:#0d0630;color:var(--text);overflow:hidden;font:600 14px/1.25 "Chakra Petch",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;touch-action:none;overscroll-behavior:none}
 [hidden]{display:none!important}
+/* On a phone held (or locked) upright, fitUI turns this whole layer a quarter turn. */
+#app{position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden}
 canvas#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
 body.playing canvas#cv{cursor:none}
 #safe{position:fixed;inset:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
@@ -147,15 +149,13 @@ button[disabled]{--edge:#4a3a80;--fill:#1a0f42;color:#a796d6;cursor:not-allowed}
 
 /* in-game buttons */
 .hudbtn{position:fixed;z-index:3;display:none;padding:0;min-height:0;isolation:isolate}
-#pause{top:max(8px,env(safe-area-inset-top));left:50%;margin-left:-22px;width:44px;height:44px;font-size:17px}
-#reload{right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));width:96px;height:96px;font-size:19px;--c:20px;--edge:#fff9b0;--fill:var(--sun);color:#1a0838}
+#pause{top:max(8px,var(--it,0px));left:50%;margin-left:-22px;width:44px;height:44px;font-size:17px}
+#reload{right:max(16px,var(--ir,0px));bottom:max(16px,var(--ib,0px));width:96px;height:96px;font-size:19px;--c:20px;--edge:#fff9b0;--fill:var(--sun);color:#1a0838}
 body.playing #pause{display:flex}body.touch.playing #reload{display:flex}
 #reload.hot{--fill:#ff2e97;--edge:#fff;color:#fff;animation:throb .5s ease-in-out infinite alternate}
 @keyframes throb{to{transform:scale(1.08)}}
-#toast{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translate(-50%,-200%);z-index:9;background:var(--sun);color:#1a0838;padding:9px 16px;font-size:15px;font-weight:700;max-width:min(80vw,520px);text-align:center;transition:transform .25s ease;pointer-events:none}
+#toast{position:fixed;left:50%;top:max(10px,var(--it,0px));transform:translate(-50%,-200%);z-index:9;background:var(--sun);color:#1a0838;padding:9px 16px;font-size:15px;font-weight:700;max-width:min(80%,520px);text-align:center;transition:transform .25s ease;pointer-events:none}
 #toast.on{transform:translate(-50%,0)}
-#rotate{display:none;position:fixed;inset:0;z-index:20;background:#0d0630;align-items:center;justify-content:center;flex-direction:column;gap:18px;text-align:center;padding:24px}
-#rotate svg{width:110px;fill:none;stroke:var(--cyan);stroke-width:3}
 /* install page: works in both orientations, above everything else */
 #install{position:fixed;inset:0;z-index:30;overflow:hidden;background:radial-gradient(circle at 50% 20%,#4a1c8f,#0d0630 70%);display:flex;align-items:center;justify-content:center;gap:min(5vw,36px);padding:max(12px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
 #install .hd{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
@@ -170,11 +170,11 @@ body.playing #pause{display:flex}body.touch.playing #reload{display:flex}
 #install .go{min-height:56px;font-size:22px}
 @media (max-height:300px){#install img{width:72px;height:72px}#install h1{font-size:36px}#install .in{gap:6px}#install ol{gap:4px}#install p,#install ol{font-size:14px}}
 @media (orientation:portrait){#install{flex-direction:column;gap:28px}}
-@media (orientation:portrait) and (pointer:coarse){#rotate{display:flex}}
 @media (prefers-reduced-motion:reduce){#splashGo.rdy,#reload.hot{animation:none}}
 </style>
 </head>
 <body>
+<div id="app">
 <canvas id="cv" aria-label="Rivet Law game screen"></canvas>
 <div id="safe"></div>
 <button id="pause" class="hudbtn" aria-label="Pause">II</button>
@@ -312,12 +312,12 @@ body.playing #pause{display:flex}body.touch.playing #reload{display:flex}
   <button id="bResume" class="go" style="width:260px;min-height:56px;font-size:24px">Resume</button>
   <div class="row"><button id="bPSet" class="ghost">Settings</button><button id="bQuit" class="ghost">Quit and bank bolts</button></div>
 </div></section>
-<div id="rotate"><svg viewBox="0 0 110 70"><rect x="8" y="8" width="94" height="54" rx="9"/><path d="M20 24v22M62 35h22m-8-8 8 8-8 8"/></svg><h2>Turn your phone sideways</h2></div>
+<div id="toast" role="status" aria-live="polite"></div>
+</div>
 <div id="install" role="dialog" aria-labelledby="insH" hidden>
   <div class="hd"><img src="icons/icon-192.png" alt="" width="104" height="104"><h1 id="insH">Rivet <span>Law</span></h1></div>
   <div class="in"><p id="insMsg"></p><ol id="insSteps"></ol><button id="insGo" class="go">Install game</button><button id="insSkip" class="ghost">Play in browser</button></div>
 </div>
-<div id="toast" role="status" aria-live="polite"></div>
 
 <script>
 {
@@ -340,9 +340,10 @@ function mix(c,f,k,b){b=b||1;const r=Math.min(255,c[0]*b),gg=Math.min(255,c[1]*b
 function rgba(c,a){return 'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')'}
 
 /* ---------- screen ---------- */
-let W=0,H=0,DPR=1,F=600,HZ=300,vign=null,grain=null,redV=null;
+let VW=0,VH=0,TURN=false,W=0,H=0,DPR=1,F=600,HZ=300,vign=null,grain=null,redV=null;
 function resize(){
-  DPR=Math.min(2,window.devicePixelRatio||1);W=window.innerWidth;H=window.innerHeight;
+  DPR=Math.min(2,window.devicePixelRatio||1);VW=window.innerWidth;VH=window.innerHeight;
+  TURN=TOUCH&&VH>VW;W=TURN?VH:VW;H=TURN?VW:VH;
   cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
   F=Math.min(W*1.15,Math.max(W*0.72,H*0.78));HZ=H*0.46;
   vign=g.createRadialGradient(W/2,H/2,Math.min(W,H)*0.28,W/2,H/2,Math.hypot(W,H)*0.6);
@@ -899,12 +900,15 @@ function quitRun(){if(state==='play'){if(RUN.patrol)patrolBest();bank(RUN.bolts+
 const IN={l:0,r:0,t:0,b:0};
 function fitUI(){
   const c=getComputedStyle($('safe')),n=v=>parseFloat(v)||0;
-  IN.l=n(c.paddingLeft);IN.r=n(c.paddingRight);IN.t=n(c.paddingTop);IN.b=n(c.paddingBottom);
+  const e=[n(c.paddingLeft),n(c.paddingRight),n(c.paddingTop),n(c.paddingBottom)];
+  // turned clockwise: the game's left edge is at the top of the phone
+  [IN.l,IN.r,IN.t,IN.b]=TURN?[e[2],e[3],e[1],e[0]]:e;
+  const a=$('app').style;a.width=W+'px';a.height=H+'px';a.transformOrigin='0 0';a.transform=TURN?'translateX('+VW+'px) rotate(90deg)':'none';
   const w=W-IN.l-IN.r,h=H-IN.t-IN.b,s=Math.min(w/632,h/336,2.4);
   const bw=Math.min(w/s,900),bh=Math.min(h/s,470),r=document.documentElement.style;
   r.setProperty('--bs',s);r.setProperty('--bw',bw+'px');r.setProperty('--bh',bh+'px');
   r.setProperty('--bx',IN.l+(w-bw*s)/2+'px');r.setProperty('--by',IN.t+(h-bh*s)/2+'px');
-  if(TOUCH&&H>W&&state==='play'&&!paused)setPause(true);
+  r.setProperty('--it',IN.t+'px');r.setProperty('--ir',IN.r+'px');r.setProperty('--ib',IN.b+'px');
 }
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=n=>n.toLocaleString();
@@ -1707,6 +1711,8 @@ function render(){
 }
 let last=performance.now();
 function loop(now){
+  // iOS can report the new size late after a turn, so compare every frame too
+  if(window.innerWidth!==VW||window.innerHeight!==VH){resize();fitUI()}
   let dt=(now-last)/1000;last=now;if(dt>0.05)dt=0.05;
   try{update(dt);render()}catch(err){console.error(err)}
   requestAnimationFrame(loop);
@@ -1714,7 +1720,7 @@ function loop(now){
 requestAnimationFrame(loop);
 
 /* ---------- input ---------- */
-function pt(e){return{x:e.clientX,y:e.clientY}}
+function pt(e){return TURN?{x:e.clientY,y:VW-e.clientX}:{x:e.clientX,y:e.clientY}}
 cv.addEventListener('pointerdown',e=>{
   e.preventDefault();A.init();
   const p=pt(e);mouse.x=p.x;mouse.y=p.y;mouse.on=e.pointerType==='mouse';
