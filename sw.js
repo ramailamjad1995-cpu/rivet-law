@@ -1,6 +1,6 @@
 /* Offline support. The page is fetched fresh when online, so a new deploy shows up on the next
    open. The saved copy is used when offline or when the network takes over 4 seconds. */
-const CACHE = 'rivetlaw-v1';
+const CACHE = 'rivetlaw-v2'; // bump when the manifest, icons or fonts change
 const SHELL = ['./', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 const FONTS = 'https://fonts.googleapis.com/css2?family=Russo+One&family=Chakra+Petch:wght@500;600;700&display=swap';
 

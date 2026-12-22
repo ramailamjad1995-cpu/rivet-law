@@ -1775,8 +1775,9 @@ addEventListener('resize',()=>{resize();fitUI()});fitUI();
 ensureDaily();refreshMenu();
 makeSky();setUI();
 /* ---------- install (PWA) ----------
-   The game opens straight away and the browser makes its own install offer (Chrome's banner on
-   Android, Share > Add to Home Screen on iOS). Settings > Install opens this page for help. */
+   Android: Chrome only lets a page open its "Install app" popup during a tap, so the first tap on
+   the splash or main menu opens it, once per visit. iOS has no such popup, only Share > Add to
+   Home Screen. Settings > Install opens the help page below. */
 let insEvt=null;
 const UA=navigator.userAgent,IOS=/iPhone|iPad|iPod/.test(UA)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),DROID=/Android/.test(UA);
 const INAPP=/FBAN|FBAV|Instagram|Line\/|TikTok|musical_ly|Snapchat|; wv\)/.test(UA);
@@ -1795,10 +1796,14 @@ function showInstall(){
   else st=step(1,'Open the browser menu <strong>⋮</strong>')+step(2,'Tap <strong>Install app</strong> or <strong>Add to Home screen</strong>',PLUS);
   $('insMsg').textContent=msg;$('insSteps').innerHTML=st;$('insSteps').hidden=!st;$('insGo').hidden=!insEvt;$('install').hidden=false;
 }
-// no preventDefault here: that would hide Chrome's own banner
-addEventListener('beforeinstallprompt',e=>{insEvt=e;insDone(false);if(!$('install').hidden)showInstall();if(!$('sSettings').hidden)renderSettings()});
+let insAsked=false;
+async function askInstall(){const e=insEvt;if(!e)return;insEvt=null;insAsked=true;
+  try{await e.prompt();const c=await e.userChoice;if(c.outcome!=='accepted')$('install').hidden=true}catch(x){if(!$('install').hidden)showInstall()}}
+document.addEventListener('click',()=>{if(insEvt&&!insAsked&&!isApp()&&state==='title'&&(menu==='splash'&&booted||menu==='hub'))askInstall()},true);
+// keep the event: Chrome's own banner is not guaranteed, the popup from a tap is
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();insEvt=e;insDone(false);if(!$('install').hidden)showInstall();if(!$('sSettings').hidden)renderSettings()});
 addEventListener('appinstalled',()=>{insEvt=null;insDone(true);if(!$('install').hidden)showInstall()});
-$('insGo').addEventListener('click',async()=>{const e=insEvt;if(!e)return;insEvt=null;try{e.prompt();const c=await e.userChoice;if(c.outcome!=='accepted')$('install').hidden=true}catch(x){showInstall()}});
+$('insGo').addEventListener('click',askInstall);
 $('insSkip').addEventListener('click',()=>{$('install').hidden=true});
 on('oInstall',showInstall);
 if('serviceWorker' in navigator&&!framed()&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
