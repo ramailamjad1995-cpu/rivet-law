@@ -274,6 +274,14 @@ body.playing #pause{display:flex}body.touch.playing #reload{display:flex}
   <div class="row btns"><button id="bHub2" class="ghost">Menu</button><button id="bArm2">Weapons</button><button id="bRetry" class="go">Try again</button></div>
 </div></section>
 
+<section id="sGate" class="scr" style="background:#0d0630" hidden><div class="box">
+  <div class="top"><button class="ghost sm" id="gateX">Back</button><h2>Ask a grown-up</h2></div>
+  <div class="body" style="grid-template-columns:minmax(0,.8fr) minmax(0,1fr)">
+    <div class="col" style="justify-content:center;gap:14px"><p style="font-size:16px">This part is for grown-ups. Solve this to go on.</p><p class="val" id="gateQ" style="font-size:34px"></p></div>
+    <div class="body three" id="gateKeys"></div>
+  </div>
+</div></section>
+
 <section id="sMods" class="scr" hidden><div class="box">
   <div class="top" style="justify-content:center"><h2 style="font-size:28px">Pick a mod</h2></div>
   <div class="body three" id="modCards"></div>
@@ -455,13 +463,13 @@ let state='title',paused=false,stageIdx=0,stage=null,stopIdx=0,stop=null,phase='
 let ents=[],covers=[],projs=[],picks=[],wparts=[],sparts=[],pops=[],boss=null;
 let lives=5,ammo=6,score=0,combo=0,reloadT=0,inv=0,rivetT=0,shake=0,dmg=0,card=0,clock=0,endT=0,emptyBlink=0;
 let maxAmmo=6,maxLives=5,rivetMax=9,hitStop=0,kick=0,coins=[],hintT=0,hintTxt='',hintQ=[],menu='splash',pauseSet=false,coinSnd=0;
-let RUN={mode:'n',sel:[],aimMul:1,heavy:0,rivetDur:9,boltMul:1,bolts:0,xp:0,earned:0,revived:false,workerHit:false,wep:'deputy',trial:null,patrol:false,mods:[],shield:0,chain:0,scope:0,paid:0,offered:0};
+let RUN={mode:'n',sel:[],aimMul:1,heavy:0,rivetDur:9,boltMul:1,bolts:0,xp:0,earned:0,revived:false,workerHit:false,wep:'deputy',trial:null,patrol:false,mods:[],shield:0,chain:0,scope:0,paid:0,offered:0,week:0};
 let st={shots:0,hits:0,kills:0,saved:0,t:0},stageStartScore=0,mouse={x:-99,y:-99,on:false,down:false},autoT=0,ventT=0,sky=[];
 /* ---------- save & meta data ---------- */
 const SKEY='rivetlaw.save.v1';
 function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function freshSave(){return{v:1,bolts:0,xp:0,goal:{n:[0,0,0],h:[0,0,0]},best:{n:[0,0,0],h:[0,0,0]},cleared:{n:0,h:0},up:{mag:0,plate:0,steady:0,heavy:0,rivet:0,magnet:0},boost:{head:1,nut:1,slow:1,dbl:0},gun:['pink'],fx:['candy'],eq:{gun:'pink',fx:'candy'},login:{day:0,last:''},daily:null,set:{mus:70,sfx:90,shake:true,vib:true,tips:true},hints:{},mode:'n',seenForeman:false,
-  weps:{own:['deputy'],eq:'deputy',lv:{deputy:1,hornet:1,breaker:1,arc:1,judge:1},xp:{deputy:0,hornet:0,breaker:0,arc:0,judge:0},trial:''},patrol:{best:0,score:0}}}
+  weps:{own:['deputy'],eq:'deputy',lv:{deputy:1,hornet:1,breaker:1,arc:1,judge:1},xp:{deputy:0,hornet:0,breaker:0,arc:0,judge:0},trial:''},patrol:{best:0,score:0},weekly:{id:0,best:0,got:0}}}
 function merge(base,src){
   if(!src||typeof src!=='object')return base;
   for(const k in base){if(!(k in src))continue;const b=base[k],v=src[k];
@@ -573,11 +581,11 @@ function makeSky(){
 }
 function addCover(sp,sz){
   const kind=T.kind;
-  if(sp.m==='p'){const drum=Math.random()<0.35;covers.push({x0:sp.x-(drum?0.45:0.68),x1:sp.x+(drum?0.45:0.68),yt:drum?0.72:0.66,yb:1.6,z0:sz-0.75,z1:sz-0.75+(drum?0.9:1.3),kind:drum?'drum':'crate'})}
+  if(sp.m==='p'){const drum=(RUN.patrol?rng():Math.random())<0.35;covers.push({x0:sp.x-(drum?0.45:0.68),x1:sp.x+(drum?0.45:0.68),yt:drum?0.72:0.66,yb:1.6,z0:sz-0.75,z1:sz-0.75+(drum?0.9:1.3),kind:drum?'drum':'crate'})}
   else if(sp.m==='l'||sp.m==='r'){const c=sp.m==='l'?sp.x-1.0:sp.x+1.0;covers.push({x0:c-0.48,x1:c+0.48,yt:kind==='yard'?-0.9:-4.6,yb:1.6,z0:sz-0.55,z1:sz+0.35,kind:kind==='yard'?'stack':'column'})}
 }
 function startStage(i){
-  stageIdx=i;RUN.patrol=i===3;T=TH[i%3];stage=RUN.patrol?{stops:[]}:STAGES[i];modPick=null;stopIdx=-1;cam.z=-10;cam.x=0;cam.y=0;
+  stageIdx=i;RUN.patrol=i>=3;RUN.week=i===4?weekId():0;T=TH[i<3?i:0];stage=RUN.patrol?{stops:[]}:STAGES[i];modPick=null;stopIdx=-1;cam.z=-10;cam.x=0;cam.y=0;
   ents=[];covers=[];projs=[];picks=[];wparts=[];sparts=[];pops=[];boss=null;pending=[];
   ammo=maxAmmo;reloadT=0;rivetT=0;inv=0;combo=0;card=3.2;endT=0;st={shots:0,hits:0,kills:0,saved:0,t:0};stageStartScore=score;coins=[];hintQ=[];hintT=0;hitStop=0;kick=0;
   makeSky();state='play';paused=false;pauseSet=false;setUI();
@@ -767,7 +775,8 @@ function arcFrom(e,px,py){
 
 /* ---------- boss ---------- */
 function startBoss(){
-  boss={x:0,z:stop.z+20,t:0,vents:[{hp:7,open:false,t:0},{hp:7,open:false,t:1.6},{hp:7,open:false,t:3.2}],core:14,coreOpen:false,volT:3,spawnT:6,phase:1,dying:0,sink:0,hitT:0,stompT:0};
+  const vh=7+(RUN.patrol?Math.min(3,stopIdx/10|0)*2:0);
+  boss={x:0,z:stop.z+20,t:0,vents:[0,1.6,3.2].map(t=>({hp:vh,open:false,t:t})),vh:vh,core:vh*2,max:vh*5,coreOpen:false,volT:3,spawnT:6,phase:1,dying:0,sink:0,hitT:0,stompT:0};
   A.bpm=164;card=0;pop(W/2,H*0.28,'Gantry Warden','#ff3d9a',true);addShake(10);A.stomp();hint('boss','Shoot the vents while they glow green');
 }
 function bossBlast(lx,ly,n){const p=P(boss.x,1.6+boss.sink,boss.z);if(!p)return;sparks(p.x+lx*p.s,p.y+ly*p.s,n,[255,150,50],380);for(let i=0;i<4;i++)steam(boss.x+lx,1.6+ly,boss.z-0.5,1,[255,200,240])}
@@ -823,15 +832,15 @@ function stageClear(){
   if(i===2&&m==='n'&&!SV.seenForeman){SV.seenForeman=true;save();setTimeout(()=>toast('Foreman mode unlocked: a faster gang and 1.5x bolts'),1500)}
   setUI();
 }
-function victory(){stageClear()}
+function victory(){if(RUN.patrol)nextStop();else stageClear()}
 function countUp(el,to){const t0=performance.now(),d=RM?1:900;let last=-1;(function f(){const k=Math.min(1,(performance.now()-t0)/d),v=Math.round(to*ease(k));el.textContent=v.toLocaleString();if(v!==last&&(v-last)>=Math.max(1,to/12)){last=v;A.coin()}if(k<1)requestAnimationFrame(f)})()}
 function gameOver(){
   state='over';A.stopMusic();
-  const m=RUN.mode,i=stageIdx,pb=RUN.patrol&&stopIdx>SV.patrol.best;
+  const m=RUN.mode,i=stageIdx,pb=RUN.patrol&&stopIdx>patrolTop();
   if(RUN.patrol)patrolBest();else if(score>SV.best[m][i])SV.best[m][i]=score;
   const v=bank(RUN.bolts+patrolBonus());
   $('overH').textContent=pb?'New record':RUN.patrol?'Patrol over':'Officer down';
-  $('overStats').innerHTML=statHTML([['Score',score.toLocaleString()],RUN.patrol?['Blocks cleared',stopIdx+' (best '+SV.patrol.best+')']:['Reached','Stop '+Math.max(1,stopIdx+1)+' of '+stage.stops.length],['Accuracy',accNow()+'%'],['Bolts kept','+'+v]]);
+  $('overStats').innerHTML=statHTML([['Score',score.toLocaleString()],RUN.patrol?['Blocks cleared',stopIdx+' (best '+patrolTop()+')']:['Reached','Stop '+Math.max(1,stopIdx+1)+' of '+stage.stops.length],['Accuracy',accNow()+'%'],['Bolts kept','+'+v]]);
   $('overNext').innerHTML=resultNext();
   $('reviveRow').hidden=RUN.revived;$('reviveNote').hidden=RUN.revived;
   $('bRevive').disabled=SV.bolts<150;
@@ -934,16 +943,16 @@ function renderStages(){
   $('stageList').innerHTML=TH.map((t,i)=>{const open=i===0||SV.cleared[mm]>=i;
     return '<div class="cut stg'+(open?'':' dim')+'"><div class="row"><span class="n grow">'+(i+1)+'</span>'+starStr(stars(mm,i))+'</div><h3>'+t.title+'</h3><p class="s">'+t.sub+(i===2?'. Boss: Gantry Warden':'')+'</p><p class="s end">Best '+num(SV.best[mm][i])+'</p>'+
     (open?'<button class="go" data-act="stage" data-arg="'+i+'">Play</button>':'<button disabled class="sm">Clear district '+i+'</button>')+'</div>'}).join('')+
-    '<div class="cut stg'+(pOK?'':' dim')+'" style="'+(pOK?'--edge:var(--pink);--fill:#45105e':'')+'"><span class="n" style="color:var(--sun)">∞</span><h3>Night Patrol</h3><p class="s">Endless blocks. A mod every 2 blocks. How far can you get?</p><p class="s end">Best block '+SV.patrol.best+'</p>'+
-    (pOK?'<button class="pink" data-act="stage" data-arg="3">Patrol</button>':'<button disabled class="sm">Clear district 1</button>')+'</div>';
+    '<div class="cut stg'+(pOK?'':' dim')+'" style="'+(pOK?'--edge:var(--pink);--fill:#45105e':'')+'"><div class="row"><span class="n grow" style="color:var(--sun)">∞</span><span class="s">Best '+SV.patrol.best+'</span></div><h3>Night Patrol</h3><p class="s">Endless blocks. A boss every 10.</p>'+
+    (pOK?'<button class="end" data-act="stage" data-arg="4">Weekly</button><button class="pink" data-act="stage" data-arg="3">Endless</button>':'<button disabled class="sm end">Clear district 1</button>')+'</div>';
 }
 function renderPrep(){
-  const i=PREP.i,pt=i===3,t=TH[pt?0:i],m=SV.mode,id=PREP.trial||SV.weps.eq,w=wep(id);
+  const i=PREP.i,pt=i>=3,wk=i===4,t=TH[pt?0:i],m=wk?'n':SV.mode,id=PREP.trial||SV.weps.eq,w=wep(id);
   for(const x of [...PREP.sel])if(SV.boost[x]<1)PREP.sel.delete(x);
-  $('prepH').textContent=(pt?'Night Patrol':t.title)+(m==='h'?' (Foreman)':'');
+  $('prepH').textContent=(wk?'Weekly Patrol':pt?'Night Patrol':t.title)+(m==='h'?' (Foreman)':'');
   const mask=pt?0:SV.goal[m][i];
   $('prepInfo').innerHTML='<h3>'+w.name+(PREP.trial?' <span class="tag">Test drive</span>':'')+'</h3><p class="s">'+w.desc+'</p><p style="font-size:13px">Lives <b class="val">'+(5+SV.up.plate)+'</b> &nbsp; Magazine <b class="val">'+wepMag(id)+'</b></p>'+
-    (pt?'<p class="s">The gang gets faster with every block. Bolts are banked when you go down or quit.</p>':'<ul class="goals">'+GOALS.map((x,j)=>'<li class="'+(mask&(1<<j)?'got':'')+'">'+x+'</li>').join('')+'</ul>')+
+    (wk?'<p class="s">The same blocks for everyone until Monday. Best this week: '+weekly().best+'.</p><p class="s">'+WEEK_REW.map((x,j)=>(j<weekly().got?'Got ':'Block ')+x[0]+': +'+x[1]).join('<br>')+' bolts</p>':pt?'<p class="s">The gang gets faster with every block. Bolts are banked when you go down or quit.</p>':'<ul class="goals">'+GOALS.map((x,j)=>'<li class="'+(mask&(1<<j)?'got':'')+'">'+x+'</li>').join('')+'</ul>')+
     '<button class="sm end" data-go="armory">Change weapon</button>';
   $('prepBoost').innerHTML=BOOSTS.map(b=>{const n=SV.boost[b.id],sel=PREP.sel.has(b.id);
     return '<div class="cut boost'+(sel?' on':'')+'"><div class="row"><h3 class="grow">'+b.name+'</h3><span class="val">x'+n+'</span></div><p class="s">'+b.desc+'</p><div class="row end"><button class="sm" data-act="bt" data-arg="'+b.id+'" aria-pressed="'+sel+'"'+(n<1&&!sel?' disabled':'')+'>'+(sel?'Using':'Use')+'</button>'+buyBoost(b)+'</div></div>'}).join('');
@@ -1015,6 +1024,15 @@ function renderDaily(){
     '<div class="cut col"><p style="font-size:14.5px">Finish all three contracts</p><p class="s end">+1 Bolt rush booster</p>'+(SV.daily.bonus?'<button class="sm" disabled>Done</button>':'<button class="sm go" data-act="misb"'+(allC?'':' disabled')+'>Claim</button>')+'</div>';
 }
 let wipeArm=false;
+/* Grown-up check. A speed bump for young children, not a legal parental consent flow. */
+let gate=null;
+function openGate(msg){const a=6+(Math.random()*4|0),b=12+(Math.random()*7|0);gate={a:a,b:b,v:'',msg:msg};
+  $('gateKeys').innerHTML=[1,2,3,4,5,6,7,8,9,'Clear',0,'OK'].map(k=>'<button data-act="gk" data-arg="'+k+'"'+(k==='OK'?' class="go"':k==='Clear'?' class="ghost"':'')+'>'+k+'</button>').join('');drawGate();$('sGate').hidden=false}
+function drawGate(){$('gateQ').textContent=gate.a+' x '+gate.b+' = '+(gate.v||'?')}
+function closeGate(){gate=null;$('sGate').hidden=true}
+function gateKey(k){if(!gate)return;
+  if(k==='OK'){const ok=+gate.v===gate.a*gate.b,m=gate.msg;closeGate();toast(ok?m:'That is not right. Ask a grown-up to help.');return}
+  gate.v=k==='Clear'?'':(gate.v+k).slice(0,3);drawGate()}
 function renderSettings(){
   $('vMus').value=SV.set.mus;$('vSfx').value=SV.set.sfx;
   const tg=(id,v)=>{$(id).setAttribute('aria-pressed',String(v));$(id).textContent=v?'On':'Off';$(id).className=v?'sm go':'sm ghost'};
@@ -1034,7 +1052,8 @@ const MODS=[
   {id:'heal',name:'Med patch',desc:'Get 2 lives back.',p:'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z',f:()=>{lives=Math.min(maxLives+1,lives+2)}},
   {id:'scope',name:'Smart scope',desc:'Easier hits on the gang. Workers stay the same size.',p:'M12 4a8 8 0 1 0 .1 0M12 1v6M12 17v6M1 12h6M17 12h6',f:()=>{RUN.scope+=6}}
 ];
-let modPick=null,modT=0;
+let modPick=null,modT=0,rng=Math.random;
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=(rng()*(i+1))|0;[a[i],a[j]]=[a[j],a[i]]}return a}
 function offerMods(){
   const pool=MODS.filter(m=>!(m.id==='heal'&&lives>=maxLives)&&!(m.id==='jam'&&RUN.aimMul>2)&&!(m.id==='mag'&&maxAmmo>=18)),l=[];
   while(l.length<3)l.push(pool.splice((Math.random()*pool.length)|0,1)[0]);
@@ -1047,19 +1066,26 @@ function takeMod(i){
   const m=modPick[i];if(!m)return;m.f();RUN.mods.push(m.id);modPick=null;A.buy();pop(W/2,H*0.36,m.name,'#19e3ff',true);setUI();nextStop();
 }
 /* ---------- Night Patrol: endless generated blocks ---------- */
+// Weekly patrol: the week number seeds the blocks, so everyone gets the same ones. Weeks start on Monday, UTC.
+function weekId(){return Math.floor((Date.now()/864e5+3)/7)}
+function seeded(a){return()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296}}
+function weekly(){const id=weekId();if(SV.weekly.id!==id)SV.weekly={id:id,best:0,got:0};return SV.weekly}
+const WEEK_REW=[[5,100],[10,200],[20,400]];
 function makeBlock(n){
-  const z=8+n*22,waves=[],nw=n<2?1:2,pick1=a=>a[(Math.random()*a.length)|0];
+  rng=RUN.week?seeded(RUN.week*1000+n):Math.random;
+  if(n%10===9)return{z:8+n*22,x:0,boss:true,pick:['rivet',-4.4,8,-0.4],waves:[]};
+  const z=8+n*22,waves=[],nw=n<2?1:2,pick1=a=>a[(rng()*a.length)|0];
   for(let w=0;w<nw;w++){
-    const cols=[-3,-1,1,3].sort(()=>Math.random()-0.5),wave=[],cnt=Math.min(4,2+((n+w)/4|0));
-    if(n>0&&Math.random()<0.28){wave.push(S('hostage',pick1([-1,0,1]),10,'w'));cols.splice(cols.findIndex(c=>Math.abs(c)===1),1);cols.splice(cols.findIndex(c=>Math.abs(c)===1),1)}
+    const cols=shuffle([-3,-1,1,3]),wave=[],cnt=Math.min(4,2+((n+w)/4|0));
+    if(n>0&&rng()<0.28){wave.push(S('hostage',pick1([-1,0,1]),10,'w'));cols.splice(cols.findIndex(c=>Math.abs(c)===1),1);cols.splice(cols.findIndex(c=>Math.abs(c)===1),1)}
     for(let j=0;j<cnt&&cols.length;j++){
-      const x=cols.pop(),side=Math.abs(x)===3,r=Math.random(),dl=j*0.35;
+      const x=cols.pop(),side=Math.abs(x)===3,r=rng(),dl=j*0.35;
       if(n>=3&&r<0.16)wave.push(S('brute',x*0.7,13,'w',dl));
       else if(n>=1&&r<0.32)wave.push(S('drone',x*0.8,12,'f',dl));
       else if(n>=2&&r<0.48)wave.push(S('lobber',x,15,'p',dl));
       else wave.push(S('thug',x,side?10:11+j,side?pick1([x<0?'l':'r','p','d']):'p',dl));
     }
-    if(Math.random()<0.4)wave.push(S('civ',pick1([-5,5]),8,'run',0.8));
+    if(rng()<0.4)wave.push(S('civ',pick1([-5,5]),8,'run',0.8));
     waves.push(wave);
   }
   const b={z:z,x:0,waves:waves};
@@ -1068,11 +1094,18 @@ function makeBlock(n){
 }
 // 8 bolts a block. Counts only blocks not paid yet, so a revive never pays twice.
 function patrolBonus(){if(!RUN.patrol)return 0;const n=stopIdx-RUN.paid;RUN.paid=stopIdx;return n*8}
-function patrolBest(){if(stopIdx>SV.patrol.best)SV.patrol.best=stopIdx;if(score>SV.patrol.score)SV.patrol.score=score}
+function patrolBest(){
+  if(!RUN.week){if(stopIdx>SV.patrol.best)SV.patrol.best=stopIdx;if(score>SV.patrol.score)SV.patrol.score=score;return}
+  if(SV.weekly.id!==RUN.week)SV.weekly={id:RUN.week,best:0,got:0};
+  const w=SV.weekly;if(stopIdx>w.best)w.best=stopIdx;
+  let v=0;while(w.got<WEEK_REW.length&&w.best>=WEEK_REW[w.got][0])v+=WEEK_REW[w.got++][1];
+  if(v){SV.bolts+=v;toast('Weekly reward: +'+v+' bolts')}
+}
+function patrolTop(){return RUN.week?(SV.weekly.id===RUN.week?SV.weekly.best:0):SV.patrol.best}
 function openPrep(i,trial){PREP.i=i;PREP.sel=new Set();PREP.trial=trial||null;state='title';go('prep')}
 function startRun(){
   const i=PREP.i;A.init();
-  RUN={mode:SV.mode,sel:[],aimMul:1,heavy:0,rivetDur:9,boltMul:1,bolts:0,xp:0,earned:0,revived:false,workerHit:false,wep:'deputy',trial:null,patrol:false,mods:[],shield:0,chain:0,scope:0,paid:0,offered:0};
+  RUN={mode:i===4?'n':SV.mode,sel:[],aimMul:1,heavy:0,rivetDur:9,boltMul:1,bolts:0,xp:0,earned:0,revived:false,workerHit:false,wep:'deputy',trial:null,patrol:false,mods:[],shield:0,chain:0,scope:0,paid:0,offered:0,week:0};
   for(const id of PREP.sel)if(SV.boost[id]>0){SV.boost[id]--;RUN.sel.push(id)}
   if(RUN.sel.length)track('boosts',RUN.sel.length);
   const has=id=>RUN.sel.includes(id);
@@ -1107,7 +1140,8 @@ document.addEventListener('click',e=>{
     SV.eq[act]=arg;applySkins();save();refreshMenu();return}
   if(act==='mis'){const m=SV.daily.list[+arg];if(m&&misDone(m)&&!m.c){m.c=true;SV.bolts+=m.r;addXP(15);save();A.buy();toast('+'+m.r+' bolts')}refreshMenu();return}
   if(act==='misb'){if(!SV.daily.bonus&&SV.daily.list.every(m=>m.c)){SV.daily.bonus=true;giveReward({bo:'dbl',n:1});save();A.buy();toast('Bolt rush booster added')}refreshMenu();return}
-  if(act==='ph'){A.click();toast('Placeholder only. Nothing is charged or given in this build.');return}
+  if(act==='ph'){A.click();openGate('Placeholder only. Nothing is charged or given in this build.');return}
+  if(act==='gk'){A.click();gateKey(arg);return}
 });
 
 /* ---------- update ---------- */
@@ -1521,7 +1555,7 @@ function drawBoss(){
     if(v.hp<=0){ellipse(x,VY,0.5,0.5,'rgb(70,30,140)');if(Math.random()<0.3){g.fillStyle='rgba(255,120,220,0.9)';g.fillRect(x+rnd(-0.3,0.3),VY+rnd(-0.3,0.3),0.06,0.06)}continue}
     if(v.open){const fl=0.8+0.2*Math.sin(clock*14+i);ellipse(x,VY,0.52,0.52,'rgb('+(60+80*fl|0)+',255,'+(140+60*fl|0)+')');ellipse(x,VY,0.25,0.25,'rgb(240,255,240)');g.save();g.globalCompositeOperation='lighter';ellipse(x,VY,1.1,1.1,'rgba(60,255,140,0.4)');g.restore()}
     else{ellipse(x,VY,0.52,0.52,C([51,198,255]));g.fillStyle=C([20,110,220]);for(let j=-1;j<=1;j++)g.fillRect(x-0.48,VY+j*0.2-0.03,0.96,0.07)}
-    g.fillStyle=OUT;g.fillRect(x-0.53,VY+0.75,1.06,0.16);g.fillStyle='rgb(92,255,138)';g.fillRect(x-0.5,VY+0.78,v.hp/7,0.1);
+    g.fillStyle=OUT;g.fillRect(x-0.53,VY+0.75,1.06,0.16);g.fillStyle='rgb(92,255,138)';g.fillRect(x-0.5,VY+0.78,v.hp/b.vh,0.1);
   }
   g.restore();
 }
@@ -1593,13 +1627,13 @@ function hud(){
   $('reload').classList.toggle('hot',ammo===0&&rivetT<=0);
   // boss bar
   if(boss&&!boss.dying){const tot=boss.vents.reduce((a,v)=>a+v.hp,0)+boss.core,short=H<520,bw=Math.min(420,W*(short?0.36:0.6)),bx=W/2-bw/2,byy=short?60:Math.max(66,mt+52);
-    rr(bx-5,byy-5,bw+10,22,11,OUT);rr(bx,byy,bw,12,6,'rgba(255,255,255,0.3)');const hg=g.createLinearGradient(0,byy,0,byy+12);hg.addColorStop(0,'#ff8fc6');hg.addColorStop(1,'#ff1f7a');rr(bx,byy,Math.max(12,bw*tot/35),12,6,hg);rr(bx+6,byy+2,Math.max(0,bw*tot/35-12),3,1.5,'rgba(255,255,255,0.6)');
+    rr(bx-5,byy-5,bw+10,22,11,OUT);rr(bx,byy,bw,12,6,'rgba(255,255,255,0.3)');const hg=g.createLinearGradient(0,byy,0,byy+12);hg.addColorStop(0,'#ff8fc6');hg.addColorStop(1,'#ff1f7a');rr(bx,byy,Math.max(12,bw*tot/boss.max),12,6,hg);rr(bx+6,byy+2,Math.max(0,bw*tot/boss.max-12),3,1.5,'rgba(255,255,255,0.6)');
     if(!short){g.textAlign='center';g.textBaseline='top';g.font='400 20px '+FONT;txt(boss.coreOpen?'Gantry Warden: hit the furnace core':'Gantry Warden: hit the vents when they glow',W/2,byy+22,'#fff',5)}}
   // stage card
   if(card>0){const a=clamp(Math.min(card,3.2-card)*2.2,0,1);g.globalAlpha=a;g.textAlign='center';g.textBaseline='middle';
     const bgr=g.createLinearGradient(0,H*0.34,0,H*0.58);bgr.addColorStop(0,'rgba(255,46,151,0.92)');bgr.addColorStop(1,'rgba(90,30,210,0.92)');g.fillStyle=bgr;g.fillRect(0,H*0.34,W,H*0.24);g.fillStyle=OUT;g.fillRect(0,H*0.34-5,W,6);g.fillRect(0,H*0.58-1,W,6);
     g.font='400 '+Math.round(Math.min(26,H*0.055))+'px '+FONT;txt(RUN.patrol?(stopIdx>0?'Block '+(stopIdx+1):'Endless'):T.name,W/2,H*0.385,'#ffe600',5);
-    g.font='400 '+Math.round(Math.min(96,W*0.1,H*0.11))+'px '+FONT;txt(RUN.patrol&&!stopIdx?'Night Patrol':T.title,W/2,H*0.46,'#fff',9);
+    g.font='400 '+Math.round(Math.min(96,W*0.1,H*0.11))+'px '+FONT;txt(RUN.patrol&&!stopIdx?(RUN.week?'Weekly Patrol':'Night Patrol'):T.title,W/2,H*0.46,'#fff',9);
     g.font='600 '+Math.round(Math.min(20,H*0.045))+'px "Chakra Petch", sans-serif';g.fillStyle='#fff';g.fillText(T.sub,W/2,H*0.535);g.globalAlpha=1}
 }
 function popsDraw(){
@@ -1670,6 +1704,7 @@ cv.addEventListener('pointerleave',()=>{mouse.on=false});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
+  if(gate){if(k>='0'&&k<='9')gateKey(k);else if(k==='enter'){e.preventDefault();gateKey('OK')}else if(k==='backspace')gateKey('Clear');else if(k==='escape')closeGate();return}
   if(state==='title'){if(menu==='splash'){leaveSplash();return}if(k==='escape'&&menu!=='hub'){A.click();go(menu==='prep'?'stages':'hub')}return}
   if(state!=='play')return;
   if(k==='r'){e.preventDefault();if(!e.repeat)doReload()}
@@ -1691,8 +1726,9 @@ $('bAgain').addEventListener('click',()=>{A.init();A.click();openPrep(stageIdx)}
 $('bRetry').addEventListener('click',()=>{A.init();A.click();openPrep(stageIdx)});
 on('bHub1',()=>toHub());on('bHub2',()=>toHub());
 $('bRevive').addEventListener('click',()=>{A.init();revive()});
-on('bAdDbl',()=>toast('Ad placeholder. In a store build an optional video would play here. Nothing was added.'));
-on('bAdRev',()=>toast('Ad placeholder. In a store build an optional video would play here.'));
+on('gateX',closeGate);
+on('bAdDbl',()=>openGate('Ad placeholder. In a store build an optional video would play here. Nothing was added.'));
+on('bAdRev',()=>openGate('Ad placeholder. In a store build an optional video would play here.'));
 on('bResume',()=>setPause(false));
 on('bQuit',quitRun);
 on('bPSet',()=>{pauseSet=true;renderSettings();setUI()});

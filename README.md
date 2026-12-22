@@ -19,9 +19,11 @@ The whole game is one self-contained HTML file (`index.html`).
 3. Unlock and upgrade five weapons, plus gear, skins and hit effects. Any locked weapon can be test driven free, once per day.
 4. Come back for daily contracts and the 7-day bonus.
 
+Night Patrol has a boss every 10 blocks. **Weekly Patrol** uses the same blocks for everyone until Monday (UTC) and pays bolts at blocks 5, 10 and 20. Scores stay on the device; there is no online leaderboard.
+
 Clearing all three districts opens Foreman, the hard mode. Progress is saved in the browser's local storage under `rivetlaw.save.v1`.
 
-Real-money offers and ads in the menus are placeholders only; nothing is wired to a store or ad network.
+Real-money offers and ads in the menus are placeholders only; nothing is wired to a store or ad network. Every one of them sits behind a grown-up check. It is a speed bump, not a full parental consent flow, so a store release still needs the platform's own purchase and family rules.
 
 ## Screens
 
