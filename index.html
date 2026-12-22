@@ -9,6 +9,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0d0630">
+<meta name="apple-mobile-web-app-title" content="Rivet Law">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
@@ -152,6 +156,20 @@ body.playing #pause{display:flex}body.touch.playing #reload{display:flex}
 #toast.on{transform:translate(-50%,0)}
 #rotate{display:none;position:fixed;inset:0;z-index:20;background:#0d0630;align-items:center;justify-content:center;flex-direction:column;gap:18px;text-align:center;padding:24px}
 #rotate svg{width:110px;fill:none;stroke:var(--cyan);stroke-width:3}
+/* install page: works in both orientations, above everything else */
+#install{position:fixed;inset:0;z-index:30;overflow:hidden;background:radial-gradient(circle at 50% 20%,#4a1c8f,#0d0630 70%);display:flex;align-items:center;justify-content:center;gap:min(5vw,36px);padding:max(12px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
+#install .hd{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+#install img{width:104px;height:104px;border-radius:23px}
+#install h1{font-size:46px;white-space:nowrap}
+#install .in{width:min(400px,100%);display:flex;flex-direction:column;gap:12px}
+#install p{font-size:16px}
+#install ol{margin:0;padding:0;list-style:none;display:grid;gap:9px;font-size:16px}
+#install li{display:flex;align-items:center;gap:10px}
+#install li b{flex:none;width:28px;height:28px;display:grid;place-items:center;background:var(--sun);color:#1a0838;font:400 16px/1 "Russo One",sans-serif}
+#install svg{flex:none;width:24px;height:24px;fill:none;stroke:var(--cyan);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#install .go{min-height:56px;font-size:22px}
+@media (max-height:300px){#install img{width:72px;height:72px}#install h1{font-size:36px}#install .in{gap:6px}#install ol{gap:4px}#install p,#install ol{font-size:14px}}
+@media (orientation:portrait){#install{flex-direction:column;gap:28px}}
 @media (orientation:portrait) and (pointer:coarse){#rotate{display:flex}}
 @media (prefers-reduced-motion:reduce){#splashGo.rdy,#reload.hot{animation:none}}
 </style>
@@ -242,6 +260,7 @@ body.playing #pause{display:flex}body.touch.playing #reload{display:flex}
     <div class="cut set">Tips during play<button class="sm" id="oTips"></button></div>
     <div class="cut set" id="vibRow">Vibration<button class="sm" id="oVib"></button></div>
     <div class="cut set">Show tips again<button class="sm ghost" id="oTipsReset">Reset</button></div>
+    <div class="cut set" id="insRow">Install the app<button class="sm" id="oInstall">Install</button></div>
     <div class="cut set">All progress<button class="sm ghost" id="oWipe">Erase</button></div>
   </div>
   <p class="s">Shoot: tap or click. Reload: R or the Reload button, one round per press. Pause: P or Esc. Mute: M.</p>
@@ -294,6 +313,10 @@ body.playing #pause{display:flex}body.touch.playing #reload{display:flex}
   <div class="row"><button id="bPSet" class="ghost">Settings</button><button id="bQuit" class="ghost">Quit and bank bolts</button></div>
 </div></section>
 <div id="rotate"><svg viewBox="0 0 110 70"><rect x="8" y="8" width="94" height="54" rx="9"/><path d="M20 24v22M62 35h22m-8-8 8 8-8 8"/></svg><h2>Turn your phone sideways</h2></div>
+<div id="install" role="dialog" aria-labelledby="insH" hidden>
+  <div class="hd"><img src="icons/icon-192.png" alt="" width="104" height="104"><h1 id="insH">Rivet <span>Law</span></h1></div>
+  <div class="in"><p id="insMsg"></p><ol id="insSteps"></ol><button id="insGo" class="go">Install game</button><button id="insSkip" class="ghost">Play in browser</button></div>
+</div>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -1037,6 +1060,7 @@ function renderSettings(){
   $('vMus').value=SV.set.mus;$('vSfx').value=SV.set.sfx;
   const tg=(id,v)=>{$(id).setAttribute('aria-pressed',String(v));$(id).textContent=v?'On':'Off';$(id).className=v?'sm go':'sm ghost'};
   tg('oShake',SV.set.shake);tg('oVib',SV.set.vib);tg('oTips',SV.set.tips);
+  $('insRow').hidden=!canInstall();
   $('vibRow').hidden=!(TOUCH&&navigator.vibrate);
   wipeArm=false;$('oWipe').textContent='Erase';
 }
@@ -1744,6 +1768,35 @@ on('oWipe',()=>{if(!wipeArm){wipeArm=true;$('oWipe').textContent='Tap again to e
 addEventListener('resize',()=>{resize();fitUI()});fitUI();
 ensureDaily();refreshMenu();
 makeSky();setUI();
+/* ---------- install (PWA) ----------
+   No browser lets a page open its install box without a tap, and iOS has no install box at all.
+   So phones get this page on every open in a browser, until the game runs from the Home Screen. */
+let insEvt=null;
+const UA=navigator.userAgent,IOS=/iPhone|iPad|iPod/.test(UA)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),DROID=/Android/.test(UA);
+const INAPP=/FBAN|FBAV|Instagram|Line\/|TikTok|musical_ly|Snapchat|; wv\)/.test(UA);
+const isApp=()=>navigator.standalone===true||['standalone','fullscreen','minimal-ui'].some(m=>matchMedia('(display-mode: '+m+')').matches);
+function insDone(v){try{if(v===undefined)return localStorage.getItem('rivetlaw.installed')==='1';if(v)localStorage.setItem('rivetlaw.installed','1');else localStorage.removeItem('rivetlaw.installed')}catch(e){}return false}
+function framed(){try{return window.top!==window.self}catch(e){return true}}
+function canInstall(){return !framed()&&!isApp()&&/^https?:/.test(location.protocol)&&(IOS||DROID||!!insEvt)}
+const step=(n,t,svg)=>'<li><b>'+n+'</b><span>'+t+'</span>'+(svg?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+svg+'"/></svg>':'')+'</li>';
+const SHARE='M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2',PLUS='M4 4h16v16H4zM12 8v8M8 12h8';
+function showInstall(){
+  let msg='Install the game for full screen and offline play.',st='';
+  if(INAPP)msg='This app’s browser cannot install games.',st=step(1,'Open this app’s menu')+step(2,'Choose <strong>Open in '+(IOS?'Safari':'Chrome')+'</strong>');
+  else if(insEvt)st='';
+  else if(insDone())msg='Rivet Law is already installed. Open it from your Home Screen.';
+  else if(IOS)st=step(1,'Tap <strong>Share</strong>. If you can’t see it, tap <strong>•••</strong> first',SHARE)+step(2,'Tap <strong>Add to Home Screen</strong>',PLUS)+step(3,'Tap <strong>Add</strong>, then open Rivet Law from there');
+  else st=step(1,'Open the browser menu <strong>⋮</strong>')+step(2,'Tap <strong>Install app</strong> or <strong>Add to Home screen</strong>',PLUS);
+  $('insMsg').textContent=msg;$('insSteps').innerHTML=st;$('insSteps').hidden=!st;$('insGo').hidden=!insEvt;$('install').hidden=false;
+}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();insEvt=e;insDone(false);if(!$('install').hidden)showInstall();if(!$('sSettings').hidden)renderSettings()});
+addEventListener('appinstalled',()=>{insEvt=null;insDone(true);showInstall()});
+$('insGo').addEventListener('click',async()=>{const e=insEvt;if(!e)return;insEvt=null;try{e.prompt();const c=await e.userChoice;if(c.outcome!=='accepted')$('install').hidden=true}catch(x){showInstall()}});
+$('insSkip').addEventListener('click',()=>{$('install').hidden=true});
+on('oInstall',showInstall);
+if(canInstall())showInstall();
+if('serviceWorker' in navigator&&!framed()&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
+
 /* splash: wait for the fonts, but never longer than 2.5 seconds */
 let booted=false;
 function ready(){if(booted)return;booted=true;$('splashBar').firstElementChild.style.width='100%';setTimeout(()=>{$('splashBar').style.visibility='hidden';$('splashGo').textContent=TOUCH?'Tap to start':'Click to start';$('splashGo').classList.add('rdy');refreshMenu()},RM?0:450)}

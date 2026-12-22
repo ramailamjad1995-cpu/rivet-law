@@ -2,7 +2,9 @@
 
 An original on-rails light-gun arcade shooter set in a neon cyberpunk city at night, drawn in a bright, saturated cartoon style. Gang members pop out from cover; stop them, spare the workers in hi-vis vests, and bring down a giant gantry walker boss.
 
-The whole game is one self-contained HTML file (`index.html`).
+Play it: https://ramailamjad1995-cpu.github.io/rivet-law/
+
+The whole game is in `index.html`. `manifest.webmanifest`, `sw.js` and `icons/` make it an installable web app that also works offline.
 
 ## How to play
 
@@ -32,6 +34,12 @@ Menus never scroll. Each one is laid out in a fixed box of at least 632 x 336 un
 ## Art
 
 `docs/ART_PROMPTS.md` has an image prompt for every asset, with file names, sizes and slices. The game does not load image files yet; it draws everything in code.
+
+## Installing
+
+On a phone, opening the game in a browser shows an install page first. Android gets a one-tap Install button once Chrome offers it. iOS has no install prompt for web apps, so iPhones and iPads get the Share, Add to Home Screen steps. **Play in browser** skips it, and Settings has an Install button for later.
+
+Pushing to `main` deploys to GitHub Pages. If you add a file the game needs, add it to the copy step in `.github/workflows/pages.yml` too.
 
 ## How to run
 
