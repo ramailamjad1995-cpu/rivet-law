@@ -156,7 +156,7 @@ body.playing #pause{display:flex}body.touch.playing #reload{display:flex}
 @keyframes throb{to{transform:scale(1.08)}}
 #toast{position:fixed;left:50%;top:max(10px,var(--it,0px));transform:translate(-50%,-200%);z-index:9;background:var(--sun);color:#1a0838;padding:9px 16px;font-size:15px;font-weight:700;max-width:min(80%,520px);text-align:center;transition:transform .25s ease;pointer-events:none}
 #toast.on{transform:translate(-50%,0)}
-/* install page: works in both orientations, above everything else */
+/* install help, opened from Settings: stays upright in both orientations */
 #install{position:fixed;inset:0;z-index:30;overflow:hidden;background:radial-gradient(circle at 50% 20%,#4a1c8f,#0d0630 70%);display:flex;align-items:center;justify-content:center;gap:min(5vw,36px);padding:max(12px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
 #install .hd{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
 #install img{width:104px;height:104px;border-radius:23px}
@@ -316,7 +316,7 @@ body.playing #pause{display:flex}body.touch.playing #reload{display:flex}
 </div>
 <div id="install" role="dialog" aria-labelledby="insH" hidden>
   <div class="hd"><img src="icons/icon-192.png" alt="" width="104" height="104"><h1 id="insH">Rivet <span>Law</span></h1></div>
-  <div class="in"><p id="insMsg"></p><ol id="insSteps"></ol><button id="insGo" class="go">Install game</button><button id="insSkip" class="ghost">Play in browser</button></div>
+  <div class="in"><p id="insMsg"></p><ol id="insSteps"></ol><button id="insGo" class="go">Install game</button><button id="insSkip" class="ghost">Back</button></div>
 </div>
 
 <script>
@@ -1775,8 +1775,8 @@ addEventListener('resize',()=>{resize();fitUI()});fitUI();
 ensureDaily();refreshMenu();
 makeSky();setUI();
 /* ---------- install (PWA) ----------
-   No browser lets a page open its install box without a tap, and iOS has no install box at all.
-   So phones get this page on every open in a browser, until the game runs from the Home Screen. */
+   The game opens straight away and the browser makes its own install offer (Chrome's banner on
+   Android, Share > Add to Home Screen on iOS). Settings > Install opens this page for help. */
 let insEvt=null;
 const UA=navigator.userAgent,IOS=/iPhone|iPad|iPod/.test(UA)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),DROID=/Android/.test(UA);
 const INAPP=/FBAN|FBAV|Instagram|Line\/|TikTok|musical_ly|Snapchat|; wv\)/.test(UA);
@@ -1795,12 +1795,12 @@ function showInstall(){
   else st=step(1,'Open the browser menu <strong>⋮</strong>')+step(2,'Tap <strong>Install app</strong> or <strong>Add to Home screen</strong>',PLUS);
   $('insMsg').textContent=msg;$('insSteps').innerHTML=st;$('insSteps').hidden=!st;$('insGo').hidden=!insEvt;$('install').hidden=false;
 }
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();insEvt=e;insDone(false);if(!$('install').hidden)showInstall();if(!$('sSettings').hidden)renderSettings()});
-addEventListener('appinstalled',()=>{insEvt=null;insDone(true);showInstall()});
+// no preventDefault here: that would hide Chrome's own banner
+addEventListener('beforeinstallprompt',e=>{insEvt=e;insDone(false);if(!$('install').hidden)showInstall();if(!$('sSettings').hidden)renderSettings()});
+addEventListener('appinstalled',()=>{insEvt=null;insDone(true);if(!$('install').hidden)showInstall()});
 $('insGo').addEventListener('click',async()=>{const e=insEvt;if(!e)return;insEvt=null;try{e.prompt();const c=await e.userChoice;if(c.outcome!=='accepted')$('install').hidden=true}catch(x){showInstall()}});
 $('insSkip').addEventListener('click',()=>{$('install').hidden=true});
 on('oInstall',showInstall);
-if(canInstall())showInstall();
 if('serviceWorker' in navigator&&!framed()&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 /* splash: wait for the fonts, but never longer than 2.5 seconds */

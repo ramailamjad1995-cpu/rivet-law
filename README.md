@@ -37,7 +37,7 @@ Menus never scroll. Each one is laid out in a fixed box of at least 632 x 336 un
 
 ## Installing
 
-On a phone, opening the game in a browser shows an install page first. Android gets a one-tap Install button once Chrome offers it. iOS has no install prompt for web apps, so iPhones and iPads get the Share, Add to Home Screen steps. **Play in browser** skips it, and Settings has an Install button for later.
+The game opens straight away and the browser makes its own install offer: Chrome's install banner on Android, **Share**, then **Add to Home Screen** on iOS. Settings has an Install button that shows the steps, or opens Android's install box.
 
 Pushing to `main` deploys to GitHub Pages. If you add a file the game needs, add it to the copy step in `.github/workflows/pages.yml` too.
 
